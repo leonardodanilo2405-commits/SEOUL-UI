@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,11 +68,7 @@ class MainActivity : ComponentActivity() {
             var selectedTheme by remember { mutableStateOf(initialTheme) }
             val palette = palettes.firstOrNull { it.name == selectedTheme } ?: palettes.first()
             SideEffect {
-                window.statusBarColor = android.graphics.Color.rgb(
-                    android.graphics.Color.red(palette.background.hashCode()),
-                    android.graphics.Color.green(palette.background.hashCode()),
-                    android.graphics.Color.blue(palette.background.hashCode())
-                )
+                window.statusBarColor = palette.background.toArgb()
                 window.navigationBarColor = android.graphics.Color.BLACK
             }
             MaterialTheme {
