@@ -116,11 +116,14 @@ private fun SeoulLauncher(
     var clock by remember { mutableStateOf(currentTime()) }
     var date by remember { mutableStateOf(currentDate()) }
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            clock = currentTime()
-            date = currentDate()
-            delay(1000)
+    // Refresh only while Home is visible, once per minute.
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == "Home") {
+            while (true) {
+                clock = currentTime()
+                date = currentDate()
+                delay(60_000L)
+            }
         }
     }
 
@@ -241,19 +244,33 @@ private fun AppsScreen(
     onLaunch: (String) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Spacer(Modifier.height(30.dp))
-        Text("Applications", color = palette.text, fontSize = 29.sp, fontWeight = FontWeight.Light)
-        Spacer(Modifier.height(5.dp))
-        Text("$total apps installed", color = palette.muted, fontSize = 12.sp)
+        Spacer(Modifier.height(26.dp))
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("SEOUL / LIBRARY", color = palette.accent, fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp)
+                Spacer(Modifier.height(7.dp))
+                Text("Your apps", color = palette.text, fontSize = 31.sp,
+                    fontWeight = FontWeight.Light, letterSpacing = (-0.8).sp)
+                Spacer(Modifier.height(4.dp))
+                Text("$total applications", color = palette.muted, fontSize = 12.sp)
+            }
+            Box(
+                modifier = Modifier.size(42.dp).clip(RoundedCornerShape(15.dp)).background(palette.panel),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Apps, contentDescription = "App library",
+                    tint = palette.accent, modifier = Modifier.size(21.dp))
+            }
+        }
         Spacer(Modifier.height(20.dp))
-
         Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                .background(palette.panel).padding(horizontal = 15.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                .background(palette.panel).padding(horizontal = 15.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.muted)
-            Spacer(Modifier.width(10.dp))
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.accent)
+            Spacer(Modifier.width(11.dp))
             BasicTextField(
                 value = search,
                 onValueChange = onSearchChange,
@@ -262,18 +279,28 @@ private fun AppsScreen(
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(palette.accent),
                 modifier = Modifier.weight(1f),
                 decorationBox = { inner ->
-                    if (search.isEmpty()) Text("Search apps", color = palette.muted, fontSize = 14.sp)
+                    if (search.isEmpty()) Text("Find an application", color = palette.muted, fontSize = 14.sp)
                     inner()
                 }
             )
+            if (search.isNotEmpty()) {
+                Text("×", color = palette.accent, fontSize = 22.sp,
+                    modifier = Modifier.clickable { onSearchChange("") }.padding(start = 8.dp))
+            }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(
+            if (search.isBlank()) "ALL APPLICATIONS" else "${apps.size} RESULTS",
+            color = palette.muted, fontSize = 9.sp, letterSpacing = 1.6.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 3.dp, bottom = 2.dp)
+        )
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(17.dp),
-            contentPadding = PaddingValues(bottom = 12.dp)
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp),
+            contentPadding = PaddingValues(top = 9.dp, bottom = 20.dp)
         ) {
             items(apps, key = { it.packageName }) { app ->
                 AppTile(app, palette, onClick = { onLaunch(app.packageName) })
