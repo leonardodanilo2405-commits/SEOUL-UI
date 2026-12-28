@@ -5,10 +5,8 @@ import android.os.Bundle
 import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.ui.input.pointer.awaitPointerEvent
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.foundation.background
@@ -146,22 +144,23 @@ private fun SeoulLauncher(
 
     Surface(
         modifier = Modifier.fillMaxSize().pointerInput(selectedTab) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                var previousY = down.position.y
-                var distance = 0f
-                do {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    val currentY = change.position.y
-                    distance += currentY - previousY
-                    previousY = currentY
-                    if (selectedTab == "Home" && distance < -76f) {
-                        selectedTab = "Apps"
-                        break
+            var upwardDistance = 0f
+            detectVerticalDragGestures(
+                onDragEnd = { upwardDistance = 0f },
+                onDragCancel = { upwardDistance = 0f },
+                onVerticalDrag = { change, dragAmount ->
+                    if (selectedTab == "Home" && dragAmount < 0f) {
+                        upwardDistance += dragAmount
+                        if (upwardDistance < -76f) {
+                            selectedTab = "Apps"
+                            upwardDistance = 0f
+                        }
+                    } else if (dragAmount > 0f) {
+                        upwardDistance = 0f
                     }
-                } while (change.pressed)
-            }
+                    change.consume()
+                }
+            )
         },
         color = palette.background
     ) {
@@ -173,7 +172,7 @@ private fun SeoulLauncher(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("SEOUL UI", color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp)
-                Text("0.4.0", color = palette.muted, fontSize = 10.sp, letterSpacing = 1.sp)
+                Text("0.4.1", color = palette.muted, fontSize = 10.sp, letterSpacing = 1.sp)
             }
 
             when (selectedTab) {
