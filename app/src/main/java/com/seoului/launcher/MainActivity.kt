@@ -138,7 +138,7 @@ private fun SeoulLauncher(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("SEOUL UI", color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp)
-                Text("0.2.0", color = palette.muted, fontSize = 11.sp)
+                Text("0.3.0", color = palette.muted, fontSize = 11.sp)
             }
 
             when (selectedTab) {
