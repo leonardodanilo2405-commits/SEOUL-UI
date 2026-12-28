@@ -5,6 +5,12 @@ import android.os.Bundle
 import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.awaitFirstDown
+import androidx.compose.ui.input.pointer.awaitPointerEvent
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -127,9 +133,38 @@ private fun SeoulLauncher(
         }
     }
 
-    val visibleApps = remember(apps, search) { apps.filter { it.label.contains(search, ignoreCase = true) } }
+    var visibleApps by remember(apps) { mutableStateOf(apps) }
+    LaunchedEffect(apps) {
+        snapshotFlow { search.trim() }
+            .debounce(140)
+            .distinctUntilChanged()
+            .collect { query ->
+                visibleApps = if (query.isBlank()) apps
+                else apps.filter { it.label.contains(query, ignoreCase = true) }
+            }
+    }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = palette.background) {
+    Surface(
+        modifier = Modifier.fillMaxSize().pointerInput(selectedTab) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var previousY = down.position.y
+                var distance = 0f
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    val currentY = change.position.y
+                    distance += currentY - previousY
+                    previousY = currentY
+                    if (selectedTab == "Home" && distance < -76f) {
+                        selectedTab = "Apps"
+                        break
+                    }
+                } while (change.pressed)
+            }
+        },
+        color = palette.background
+    ) {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
             Spacer(Modifier.height(18.dp))
             Row(
@@ -138,7 +173,7 @@ private fun SeoulLauncher(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("SEOUL UI", color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp)
-                Text("0.3.0", color = palette.muted, fontSize = 11.sp)
+                Text("0.4.0", color = palette.muted, fontSize = 10.sp, letterSpacing = 1.sp)
             }
 
             when (selectedTab) {
@@ -192,7 +227,7 @@ private fun HomeScreen(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Spacer(Modifier.height(46.dp))
-        Text(clock, color = palette.text, fontSize = 64.sp, fontWeight = FontWeight.Light, letterSpacing = (-3).sp)
+        Text(clock, color = palette.text, fontSize = 76.sp, fontWeight = FontWeight.ExtraLight, letterSpacing = (-4).sp)
         Text(date, color = palette.muted, fontSize = 11.sp, letterSpacing = 1.5.sp)
         Spacer(Modifier.height(30.dp))
 
@@ -212,10 +247,10 @@ private fun HomeScreen(
 
         Spacer(Modifier.height(28.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("QUICK ACCESS", color = palette.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp)
+            Text("FREQUENTLY USED", color = palette.text, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onOpenApps, contentPadding = PaddingValues(0.dp)) {
-                Text("ALL APPS", color = palette.accent, fontSize = 10.sp, letterSpacing = 1.sp)
+                Text("VIEW ALL", color = palette.accent, fontSize = 9.sp, letterSpacing = 1.2.sp)
             }
         }
 
@@ -250,7 +285,7 @@ private fun AppsScreen(
                 Text("SEOUL / LIBRARY", color = palette.accent, fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp)
                 Spacer(Modifier.height(7.dp))
-                Text("Your apps", color = palette.text, fontSize = 31.sp,
+                Text("Applications", color = palette.text, fontSize = 32.sp,
                     fontWeight = FontWeight.Light, letterSpacing = (-0.8).sp)
                 Spacer(Modifier.height(4.dp))
                 Text("$total applications", color = palette.muted, fontSize = 12.sp)
@@ -279,7 +314,7 @@ private fun AppsScreen(
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(palette.accent),
                 modifier = Modifier.weight(1f),
                 decorationBox = { inner ->
-                    if (search.isEmpty()) Text("Find an application", color = palette.muted, fontSize = 14.sp)
+                    if (search.isEmpty()) Text("Search your apps", color = palette.muted, fontSize = 13.sp)
                     inner()
                 }
             )
@@ -385,7 +420,7 @@ private fun AppTile(app: LaunchableApp, palette: SeoulPalette, onClick: () -> Un
                 setPadding(5, 5, 5, 5)
             } },
             update = { it.setImageDrawable(app.icon) },
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
+            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(15.dp))
         )
         Spacer(Modifier.height(7.dp))
         Text(app.label, color = palette.text, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
