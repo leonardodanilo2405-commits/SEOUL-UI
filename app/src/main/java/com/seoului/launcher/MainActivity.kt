@@ -127,7 +127,7 @@ private fun SeoulLauncher(
         }
     }
 
-    val visibleApps = apps.filter { it.label.contains(search, ignoreCase = true) }
+    val visibleApps = remember(apps, search) { apps.filter { it.label.contains(search, ignoreCase = true) } }
 
     Surface(modifier = Modifier.fillMaxSize(), color = palette.background) {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
